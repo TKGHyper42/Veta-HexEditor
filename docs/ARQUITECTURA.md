@@ -6,7 +6,7 @@ El documento combina segmentos del original con búferes de bytes editados. Las 
 
 Al guardar se escribe y vacía un archivo temporal junto al destino. Para un nombre nuevo se publica sin reemplazar un archivo aparecido entretanto. Para uno existente se comprueba su identidad antes de usar ReplaceFileW. Windows conserva un breve intervalo entre la comprobación del nombre y el reemplazo. Los temporales se conservan cuando falla la publicación. Las copias opcionales retienen la versión anterior.
 
-El programa protege la letra P: para documentos y el disco físico que la contiene. Comprueba los metadatos del almacenamiento y la identidad del dispositivo. Una topología ambigua se rechaza. La lectura física abre el dispositivo con GENERIC_READ. Para procesos se solicita consulta limitada y lectura de memoria, y se comprueban la sesión, el propietario y el rango. El usuario confirma el destino antes de leer y obtiene una instantánea sin escritura en el origen.
+La comprobación de acceso cubre tanto los archivos del volumen protegido como el disco físico que lo contiene. Comprueba los metadatos del almacenamiento y la identidad del dispositivo. Una topología ambigua se rechaza. La lectura física abre el dispositivo con GENERIC_READ. Para procesos se solicita consulta limitada y lectura de memoria, y se comprueban la sesión, el propietario y el rango. El usuario confirma el destino antes de leer y obtiene una instantánea sin escritura en el origen.
 
 ## Límites de las herramientas
 
