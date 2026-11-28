@@ -22,6 +22,18 @@ void pressChar(wchar_t c){if(tab().comparison||busy||menu>=0||GetKeyState(VK_CON
 }
 void scrollToY(int y){float track=std::max(20.f,float(winH-124)),thumb=std::max(16.f,float(track*double(visible())/(visible()+double(maxTop()))));auto f=std::clamp((y-94-thumb*.5f)/std::max(1.f,track-thumb),0.f,1.f);tab().top=std::min(maxTop(),U(double(maxTop())*f));paintLater();}
 LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){try{
+ if(m==WM_NCHITTEST){
+  LRESULT hit=0;if(DwmDefWindowProc(w,m,wp,lp,&hit)&&hit!=HTCAPTION&&hit!=HTNOWHERE)return hit;
+  hit=DefWindowProcW(w,m,wp,lp);
+  if(hit!=HTCAPTION&&hit!=HTNOWHERE)return hit;
+  TITLEBARINFOEX titlebar{};titlebar.cbSize=sizeof(titlebar);
+  SendMessageW(w,WM_GETTITLEBARINFOEX,0,reinterpret_cast<LPARAM>(&titlebar));
+  POINT pt{GET_X_LPARAM(lp),GET_Y_LPARAM(lp)};
+  for(auto [index,button]:std::array<std::pair<int,int>,3>{{{2,HTMINBUTTON},{3,HTMAXBUTTON},{5,HTCLOSE}}}){
+   if(!(titlebar.rgstate[index]&(STATE_SYSTEM_INVISIBLE|STATE_SYSTEM_UNAVAILABLE))&&PtInRect(&titlebar.rgrect[index],pt))return button;
+  }
+  return hit;
+ }
  if(m==WM_DROPFILES){
   HDROP drop=reinterpret_cast<HDROP>(wp);struct FinishDrop{HDROP h;~FinishDrop(){DragFinish(h);}} cleanup{drop};
   UINT count=DragQueryFileW(drop,0xffffffff,nullptr,0);
@@ -43,11 +55,11 @@ LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){try{
  if(m==WM_CREATE){win=w;screenDpi=GetDpiForWindow(w);if(!screenDpi)screenDpi=96;title(w);return 0;}
  if((m==WM_SETTINGCHANGE||m==WM_THEMECHANGED)&&themeMode==2){auto selected=systemTheme();dark=selected.dark;pal=selected.colors;title(w);if(floating)title(floating);paintLater();return 0;}
  if(m==WM_DPICHANGED){screenDpi=LOWORD(wp);if(rt)rt->SetDpi(float(screenDpi),float(screenDpi));auto r=(RECT*)lp;SetWindowPos(w,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE);RECT client;GetClientRect(w,&client);winW=dips(client.right);winH=dips(client.bottom);paintLater();return 0;}
- if(m==WM_SIZE){winW=dips(LOWORD(lp));winH=dips(HIWORD(lp));if(rt)rt->Resize(D2D1::SizeU(LOWORD(lp),HIWORD(lp)));reveal();paintLater();return 0;}
- if(m==WM_GETMINMAXINFO){auto info=(MINMAXINFO*)lp;info->ptMinTrackSize.x=MulDiv(720,screenDpi,96);info->ptMinTrackSize.y=MulDiv(400,screenDpi,96);return 0;}
+ if(m==WM_SIZE){if(wp==SIZE_MINIMIZED||!LOWORD(lp)||!HIWORD(lp))return 0;winW=dips(LOWORD(lp));winH=dips(HIWORD(lp));if(rt)rt->Resize(D2D1::SizeU(LOWORD(lp),HIWORD(lp)));reveal();paintLater();return 0;}
+ if(m==WM_GETMINMAXINFO){DefWindowProcW(w,m,wp,lp);auto info=(MINMAXINFO*)lp;info->ptMinTrackSize.x=MulDiv(720,screenDpi,96);info->ptMinTrackSize.y=MulDiv(400,screenDpi,96);return 0;}
  if(m==WM_ERASEBKGND){RECT r;GetClientRect(w,&r);HBRUSH b=CreateSolidBrush(pal.bg);FillRect((HDC)wp,&r,b);DeleteObject(b);return 1;}if(m==WM_PAINT){paint();return 0;}
- if(m==WM_APP+1){std::unique_ptr<Finish> f((Finish*)lp);busy=false;status=L"Listo";(*f)();paintLater();return 0;}
- if(m==WM_KEYDOWN||m==WM_SYSKEYDOWN){hideTip();if(wp==VK_F4&&GetKeyState(VK_MENU)<0)return DefWindowProcW(w,m,wp,lp);key(wp);return 0;}
+ if(m==WM_APP+1){std::unique_ptr<Finish> f((Finish*)lp);busy=false;status=L"Listo";if(closingAfterJob)PostMessageW(w,WM_CLOSE,0,0);(*f)();paintLater();return 0;}
+ if(m==WM_KEYDOWN||m==WM_SYSKEYDOWN){hideTip();if(m==WM_SYSKEYDOWN&&(wp==VK_SPACE||wp==VK_F4)&&GetKeyState(VK_MENU)<0)return DefWindowProcW(w,m,wp,lp);key(wp);return 0;}
  if(m==WM_CHAR){pressChar(wchar_t(wp));return 0;}
  if(m==WM_CONTEXTMENU){if(busy)return 0;POINT p{GET_X_LPARAM(lp),GET_Y_LPARAM(lp)};if(p.x==-1){p={100,gridY};}else {ScreenToClient(w,&p);p={dips(p.x),dips(p.y)};}contextX=std::clamp(int(p.x),0,std::max(0,winW-260));contextY=std::clamp(int(p.y),0,std::max(0,winH-int(menus[7].size())*26));menu=7;highlight=-1;paintLater();return 0;}
  int x=dips(GET_X_LPARAM(lp)),y=dips(GET_Y_LPARAM(lp));
@@ -68,7 +80,7 @@ LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){try{
  if(m==WM_LBUTTONUP||m==WM_CAPTURECHANGED){drag=slide=false;if(m==WM_LBUTTONUP&&GetCapture()==w)ReleaseCapture();return 0;}
  if(m==WM_MOUSEWHEEL){POINT mouse{GET_X_LPARAM(lp),GET_Y_LPARAM(lp)};ScreenToClient(w,&mouse);mouse.x=dips(mouse.x);
  if(inspector&&!tab().comparison&&(leftDock?mouse.x<side:mouse.x>=winW-side)){inspectorScroll=std::clamp(inspectorScroll-GET_WHEEL_DELTA_WPARAM(wp)/120*3,0,18);paintLater();return 0;}int lines=GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA*3;auto& top=tab().top;top=lines>=0?(top>=U(lines)?top-lines:0):std::min(maxTop(),top+U(-lines));paintLater();return 0;}
- if(m==WM_CLOSE){if(busy){stop=true;status=L"Terminando la operación…";paintLater();return 0;}bool dirty=std::any_of(tabs.begin(),tabs.end(),[](auto& t){return t.doc.state!=t.doc.saved;});if(!dirty||confirm(L"¿Salir y descartar los cambios sin guardar?"))DestroyWindow(w);return 0;}
+ if(m==WM_CLOSE){if(busy){closingAfterJob=true;stop=true;status=L"Terminando la operación…";paintLater();return 0;}closingAfterJob=false;bool dirty=std::any_of(tabs.begin(),tabs.end(),[](auto& t){return t.doc.state!=t.doc.saved;});if(!dirty||confirm(L"¿Salir y descartar los cambios sin guardar?"))DestroyWindow(w);return 0;}
  if(m==WM_DESTROY){PostQuitMessage(0);return 0;}
  }catch(const std::exception& e){status=wide(e.what());paintLater();return 0;}return DefWindowProcW(w,m,wp,lp);}
 int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR,int showMode){
@@ -87,8 +99,10 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR,int showMode){
  if(FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,&df))||FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED,__uuidof(IDWriteFactory),(IUnknown**)&dw)))return 2;
  auto font=[&](const wchar_t* face,float size,IDWriteTextFormat** fmt){if(FAILED(dw->CreateTextFormat(face,nullptr,DWRITE_FONT_WEIGHT_NORMAL,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size,L"es-MX",fmt)))return false;(*fmt)->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);return true;};
  if(!font(L"Consolas",15,&mono)||!font(L"Segoe UI",14,&sans))return 3;
- WNDCLASSW wc{};wc.style=CS_DBLCLKS;wc.hbrBackground=(HBRUSH)GetStockObject(BLACK_BRUSH);wc.hInstance=h;wc.lpfnWndProc=proc;wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(h,MAKEINTRESOURCEW(1));wc.lpszClassName=L"Veta.HexEditor";RegisterClassW(&wc);
+ WNDCLASSEXW wc{sizeof(WNDCLASSEXW)};wc.style=CS_DBLCLKS;wc.hbrBackground=(HBRUSH)GetStockObject(BLACK_BRUSH);wc.hInstance=h;wc.lpfnWndProc=proc;wc.hCursor=LoadCursor(nullptr,IDC_ARROW);auto icon=[&](int metric){int n=GetSystemMetrics(metric);return (HICON)LoadImageW(h,MAKEINTRESOURCEW(1),IMAGE_ICON,n,n,LR_SHARED);};
+ wc.hIcon=icon(SM_CXICON);wc.hIconSm=icon(SM_CXSMICON);wc.lpszClassName=L"Veta.HexEditor";RegisterClassExW(&wc);
  HWND wnd=CreateWindowW(wc.lpszClassName,L"Veta · Editor hexadecimal",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1250,755,nullptr,nullptr,h,nullptr);if(!wnd)return 4;
+ SendMessageW(wnd,WM_SETICON,ICON_BIG,(LPARAM)wc.hIcon);SendMessageW(wnd,WM_SETICON,ICON_SMALL,(LPARAM)wc.hIconSm);
  DragAcceptFiles(wnd,TRUE);SetPropW(wnd,instance::marker,(HANDLE)1);
  if(instance::elevated()){SetWindowTextW(wnd,L"Veta · Administrador");ChangeWindowMessageFilterEx(wnd,WM_COPYDATA,MSGFLT_ALLOW,nullptr);ChangeWindowMessageFilterEx(wnd,WM_DROPFILES,MSGFLT_ALLOW,nullptr);ChangeWindowMessageFilterEx(wnd,0x0049,MSGFLT_ALLOW,nullptr);}
  for(size_t i=0;i<files.size();i++){try{Document doc;doc.open(files[i],readOnly[i]);if(i==0)tab().doc=std::move(doc);else newTab(std::move(doc));}catch(const std::exception& e){status=wide(e.what());}}

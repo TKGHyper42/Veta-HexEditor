@@ -1,6 +1,5 @@
-## Veta 0.3.1 para Windows x64
+## Veta 0.3.2 para Windows x64
 
-- Una ventana principal por sesión. Las nuevas aperturas, incluidas las simultáneas, envían sus archivos a la instancia existente.
-- Arrastre múltiple desde el Explorador para abrir archivos en pestañas.
-- Nuevo modo administrador en Herramientas con reinicio mediante UAC, reapertura de archivos guardados y confirmación de rutas entrantes en modo elevado.
-- El ZIP incluye el ejecutable, la guía de uso y los avisos de las bibliotecas. La suma SHA-256 se adjunta por separado.
+- Revisión de los controles nativos de minimizar, maximizar, restaurar y cerrar.
+- La minimización conserva las dimensiones del editor para la restauración posterior. Si el cierre llega durante un trabajo, se solicita su cancelación y se continúa con el cierre cuando termina. Los cambios sin guardar mantienen su confirmación.
+- Icono original multirresolución, desde 16 hasta 256 píxeles, integrado en el ejecutable y asignado a la ventana.

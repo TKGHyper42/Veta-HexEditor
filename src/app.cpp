@@ -137,7 +137,8 @@ void paint(){PAINTSTRUCT ps;BeginPaint(win,&ps);if(!rt){RECT r;GetClientRect(win
 }
 bool ask(const std::wstring& title,const std::wstring& line,std::wstring& value){dialogBusy=true;bool ok=dialog(win,title,line,value);dialogBusy=false;return ok;}
 bool confirm(const std::wstring& line){std::wstring empty;return dialog(win,L"Confirmación",line,empty,false);}
-void show(const std::wstring& title,std::wstring value){dialog(win,title,L"Resultado",value,true,true);}
+bool closingAfterJob=false;
+void show(const std::wstring& title,std::wstring value){if(closingAfterJob)return;dialog(win,title,L"Resultado",value,true,true);}
 std::wstring wide(const char* s){std::wstring w;while(*s)w+=wchar_t((unsigned char)*s++);return w;}
 U num(const std::wstring& s,int base=16){ensure(!s.empty()&&s[0]!=L'-',"Numero no valido.");size_t n=0;auto value=std::stoull(s,&n,base);ensure(n==s.size(),"Numero no valido.");return value;}
 void apply(U a,U n,Bytes bytes){U after=a+bytes.size();tab().doc.edit(a,n,std::move(bytes));place(after);}

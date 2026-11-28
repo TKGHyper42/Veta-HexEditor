@@ -4,7 +4,7 @@ Editor hexadecimal nativo para Windows 11 x64. Permite trabajar sobre archivos g
 
 ## Ejecutar
 
-Extrae el paquete **Veta-0.3.1-windows-x64.zip** en una carpeta con permiso de escritura y abre **Veta.exe**. El programa usa Win32, Direct2D y DirectWrite y funciona sin conexión. [Guía de uso](QUICKSTART.md)
+Extrae el paquete **Veta-0.3.2-windows-x64.zip** en una carpeta con permiso de escritura y abre **Veta.exe**. El programa usa Win32, Direct2D y DirectWrite y funciona sin conexión. [Guía de uso](QUICKSTART.md)
 
 ![Comparación de dos archivos de ejemplo](docs/comparacion.png)
 

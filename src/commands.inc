@@ -88,7 +88,7 @@ void doCmd(int cmd){
    Document snapshot;snapshot.edit(0,0,std::move(data));snapshot.saved=snapshot.state;snapshot.undoStack.clear();snapshot.readOnly=true;
    return [snapshot,label,offset]{newTab(snapshot);tab().label=label+L" @"+hex(offset,1);status=L"Instantánea de solo lectura · Guardar como para exportar";};});break;}
  case KeepSettings:if(confirm(L"¿Guardar las preferencias junto al ejecutable?")){saveConfig(configPath(),Settings{cols,group,themeMode,inspector,leftDock,big,backup,pal});status=L"Preferencias guardadas";}break;
- case About:show(L"Veta",L"Veta 0.3.1 · Editor hexadecimal para Windows x64\r\nC++20 · Direct2D · DirectWrite\r\nTeclas: Tab cambia HEX/ASCII. Insert alterna INS/OVR. F10 abre el menú.");break;
+ case About:show(L"Veta",L"Veta 0.3.2 · Editor hexadecimal para Windows x64\r\nC++20 · Direct2D · DirectWrite\r\nTeclas: Tab cambia HEX/ASCII. Insert alterna INS/OVR. F10 abre el menú.");break;
  }
  paintLater();
 }
