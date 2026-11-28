@@ -1,6 +1,7 @@
 #include "read_sources.hpp"
 #include "revisions.hpp"
 #include "clipboard.hpp"
+#include "instance.hpp"
 #include "inspector_edit.hpp"
 #include "dialogs.hpp"
 #include "preferences.hpp"
@@ -23,7 +24,7 @@ std::vector<Tab> tabs(1);size_t active=0;Tab& tab(){return tabs.at(active);}
 int cols=16,group=4,menu=-1,highlight=-1,contextX=0,contextY=0,winW=900,winH=650;bool inspector=true,leftDock=false,ascii=false,insert=false,big=false,backup=false,drag=false,slide=false,halfByte=false,busy=false,dialogBusy=false;unsigned high=0;
 UINT screenDpi=96;
 int dips(int pixels){return MulDiv(pixels,96,screenDpi);}
-float cell=10,step=20,left=0,gridX=0,txtX=0,side=0;const int gridY=122;std::wstring status=L"Listo";std::atomic_bool stop(false);enum Cmd{New=1,Open,OpenRO,Save,SaveAs,Close,Undo,Redo,Cut,Copy,Paste,PasteHex,Fill,Delete,Range,Go,FindHex,SearchString,FindNum,Next,Prev,Replace,Compare,Region,Stats,Hashes,Strings,Signature,Inspector,Endian,Row,Group,ThemeSettings,Colors,Backup,Mark,NextMark,History,Dock,About,Import,Export,Split,Join,Quit,EditValue,KeepSettings,ReplaceEvery,NextDiff,PrevDiff,EndCompare,FloatDock,ReadDisk,ReadProcess};
+float cell=10,step=20,left=0,gridX=0,txtX=0,side=0;const int gridY=122;std::wstring status=L"Listo";std::atomic_bool stop(false);enum Cmd{New=1,Open,OpenRO,Save,SaveAs,Close,Undo,Redo,Cut,Copy,Paste,PasteHex,Fill,Delete,Range,Go,FindHex,SearchString,FindNum,Next,Prev,Replace,Compare,Region,Stats,Hashes,Strings,Signature,Inspector,Endian,Row,Group,ThemeSettings,Colors,Backup,Mark,NextMark,History,Dock,About,Import,Export,Split,Join,Quit,EditValue,KeepSettings,ReplaceEvery,NextDiff,PrevDiff,EndCompare,FloatDock,ReadDisk,ReadProcess,Administrator};
 using Item=std::pair<int,std::wstring>;
 std::vector<std::wstring> heads={L"Archivo",L"Edición",L"Buscar",L"Ver",L"Análisis",L"Herramientas",L"Ayuda"};
 std::vector<std::vector<Item>> menus={
@@ -32,7 +33,7 @@ std::vector<std::vector<Item>> menus={
  {{FindHex,L"Buscar hex / comodines…    Ctrl+F"},{SearchString,L"Buscar texto UTF-8…"},{FindNum,L"Buscar entero…"},{Next,L"Siguiente    F3"},{Prev,L"Anterior    Mayús+F3"},{Replace,L"Reemplazar coincidencia…"},{Go,L"Ir a offset…    Ctrl+G"},{Mark,L"Alternar marcador    Ctrl+B"},{NextMark,L"Siguiente marcador"},{ReplaceEvery,L"Reemplazar todas…    Ctrl+H"}},
  {{Inspector,L"Mostrar inspector"},{Dock,L"Cambiar lado del inspector"},{Endian,L"Alternar orden de bytes"},{Row,L"Bytes por fila…"},{Group,L"Agrupación…"},{ThemeSettings,L"Temas de interfaz…"},{Colors,L"Editar paleta…"},{History,L"Historial"},{KeepSettings,L"Guardar preferencias"},{FloatDock,L"Inspector flotante / acoplado"}},
  {{Compare,L"Comparar con archivo…"},{Region,L"Comparar regiones…"},{Stats,L"Distribución y entropía"},{Hashes,L"Checksums y hashes"},{Strings,L"Extraer cadenas"},{Signature,L"Identificar firma"},{NextDiff,L"Diferencia siguiente    F7"},{PrevDiff,L"Diferencia anterior    Mayús+F7"},{EndCompare,L"Cerrar comparación"}},
- {{Split,L"Dividir archivo…"},{Join,L"Combinar archivos…"},{Backup,L"Copias de seguridad al guardar"},{ReadDisk,L"Leer región de disco físico…"},{ReadProcess,L"Leer región de proceso…"}},{{About,L"Acerca de Veta"}} ,
+ {{Split,L"Dividir archivo…"},{Join,L"Combinar archivos…"},{Backup,L"Copias de seguridad al guardar"},{ReadDisk,L"Leer región de disco físico…"},{ReadProcess,L"Leer región de proceso…"},{Administrator,L"Modo administrador…"}},{{About,L"Acerca de Veta"}} ,
  {{Copy,L"Copiar"},{PasteHex,L"Pegar hexadecimal"},{Fill,L"Rellenar bloque…"},{Go,L"Ir a…"},{Mark,L"Alternar marcador"},{EditValue,L"Editar valor…"}}};
 std::vector<Item> tools={{New,L"Nuevo"},{Open,L"Abrir"},{Save,L"Guardar"},{Undo,L"↶"},{Redo,L"↷"},{FindHex,L"Buscar"},{Go,L"Ir a"},{Hashes,L"Hash"}};
 int headWidth(int i){return int(heads[i].size())*8+22;}int toolWidth(const std::wstring& x){return int(x.size())*8+22;}

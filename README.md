@@ -4,7 +4,7 @@ Editor hexadecimal nativo para Windows 11 x64. Permite trabajar sobre archivos g
 
 ## Ejecutar
 
-Extrae el paquete **Veta-0.3.0-windows-x64.zip** en una carpeta con permiso de escritura y abre **Veta.exe**. El programa usa Win32, Direct2D y DirectWrite y funciona sin conexión. [Guía de uso](QUICKSTART.md)
+Extrae el paquete **Veta-0.3.1-windows-x64.zip** en una carpeta con permiso de escritura y abre **Veta.exe**. El programa usa Win32, Direct2D y DirectWrite y funciona sin conexión. [Guía de uso](QUICKSTART.md)
 
 ![Comparación de dos archivos de ejemplo](docs/comparacion.png)
 
@@ -47,3 +47,5 @@ python -B -I tests\gui_flow.py "<compilación>\fixture-ui.exe"
 Para probar además el portapapeles entre procesos, añade --clipboard a gui_flow.py. Esa opción reemplaza el contenido del portapapeles interactivo con datos de prueba.
 
 El paquete contiene la Release, la guía y los avisos de sus bibliotecas de ejecución. El script genera también una suma SHA-256 para el ZIP. [Resultados de validación](docs/VALIDACION.md) · [Arquitectura y límites](docs/ARQUITECTURA.md)
+
+Arrastra archivos sobre la ventana principal para abrirlos en pestañas. Herramientas → Modo administrador permite solicitar elevación mediante UAC. [Guía de uso](QUICKSTART.md)

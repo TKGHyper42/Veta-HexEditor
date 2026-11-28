@@ -19,3 +19,10 @@ Extrae el ZIP completo en una carpeta de tu usuario y abre **Veta.exe**. Las pre
 | Guardar | Ctrl+S. Las copias opcionales se activan en Herramientas. Si el origen cambió externamente, usa Guardar como para guardar con otro nombre |
 
 Las instantáneas físicas y de proceso están limitadas a 4 MiB por lectura. El inspector trabaja sobre los bytes disponibles a partir del cursor. La columna de texto de la cuadrícula representa ASCII; la extracción de cadenas también interpreta UTF-16LE y UTF-16BE. La unidad P: está protegida para documentos. El acceso físico se deniega al disco que la contiene.
+
+
+## Una ventana, varios archivos
+
+Puedes arrastrar uno o varios archivos desde el Explorador y soltarlos sobre la ventana principal. Cada ruta aceptada abre una pestaña. Si vuelves a ejecutar Veta, se activa la ventana existente. Los archivos indicados en esa segunda ejecución se envían a esa ventana. Los archivos recibidos mientras hay un diálogo u operación en curso se procesan cuando el editor vuelve a estar disponible.
+
+Herramientas → Modo administrador vuelve a iniciar la sesión con UAC y reabre los archivos guardados, conservando el atributo de solo lectura de cada pestaña. Guarda primero los cambios y las instantáneas que quieras conservar. Al reiniciar se restablecen las posiciones de navegación y los marcadores de sesión. Si cancelas UAC, la sesión actual sigue abierta. La barra de título indica si Veta está elevada. Cuando está elevada, Veta pide confirmación al recibir cada archivo desde otra ventana. El acceso sigue sujeto a los permisos de Windows y a la protección de P:.

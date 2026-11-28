@@ -6,6 +6,18 @@ void doCmd(int cmd){
  auto& t=tab();auto& d=t.doc;auto s=d.state;std::wstring v;U a=lo(),n=hi()-a;auto portion=n?n:s->size;U origin=n?a:0;
  if(t.comparison && cmd!=NextDiff&&cmd!=PrevDiff&&cmd!=EndCompare&&cmd!=Close&&cmd!=Quit&&cmd!=New&&cmd!=Open&&cmd!=OpenRO&&cmd!=About){status=L"Cierra la comparación para editar";return;}
  switch(cmd){
+ case Administrator:{
+ if(instance::elevated()){status=L"Modo administrador activo";break;}
+ std::wstring args=L"--veta-elevate";
+ for(const auto& page:tabs){
+  ensure(page.doc.state==page.doc.saved && (!page.doc.path.empty()||!page.doc.state->size),"Guarda los documentos modificados y las instantaneas antes de elevar.");
+  if(!page.doc.path.empty()){args+=page.doc.readOnly?L" --readonly ":L" ";args+=L"\""+page.doc.path+L"\"";}
+ }
+ ensure(args.size()<32000,"Demasiadas rutas para reiniciar.");
+ auto exe=configPath().parent_path();wchar_t path[32768];DWORD n=GetModuleFileNameW(nullptr,path,32768);ensure(n&&n<32768,"Ejecutable no identificado.");
+ SHELLEXECUTEINFOW launch{sizeof(launch)};launch.hwnd=win;launch.lpVerb=L"runas";launch.lpFile=path;launch.lpParameters=args.c_str();launch.lpDirectory=exe.c_str();launch.nShow=SW_SHOWNORMAL;
+ if(ShellExecuteExW(&launch))DestroyWindow(win);else status=GetLastError()==ERROR_CANCELLED?L"Elevación cancelada":L"Windows no pudo iniciar el modo administrador";
+ break;}
  case New:newTab();break;
  case Open:case OpenRO:if(pick(L"Abrir archivo",v)){Document other;other.open(v,cmd==OpenRO);newTab(std::move(other));}break;
  case Save:case SaveAs:{v=d.path;if(cmd==SaveAs||v.empty()||d.readOnly)if(!pick(L"Guardar como",v))break;filePath(v);auto target=destination(v);if(target&&!confirm(L"¿Reemplazar el archivo de destino?"))break;
@@ -76,7 +88,7 @@ void doCmd(int cmd){
    Document snapshot;snapshot.edit(0,0,std::move(data));snapshot.saved=snapshot.state;snapshot.undoStack.clear();snapshot.readOnly=true;
    return [snapshot,label,offset]{newTab(snapshot);tab().label=label+L" @"+hex(offset,1);status=L"Instantánea de solo lectura · Guardar como para exportar";};});break;}
  case KeepSettings:if(confirm(L"¿Guardar las preferencias junto al ejecutable?")){saveConfig(configPath(),Settings{cols,group,themeMode,inspector,leftDock,big,backup,pal});status=L"Preferencias guardadas";}break;
- case About:show(L"Veta",L"Veta 0.3.0 · Editor hexadecimal para Windows x64\r\nC++20 · Direct2D · DirectWrite\r\nTeclas: Tab cambia HEX/ASCII. Insert alterna INS/OVR. F10 abre el menú.");break;
+ case About:show(L"Veta",L"Veta 0.3.1 · Editor hexadecimal para Windows x64\r\nC++20 · Direct2D · DirectWrite\r\nTeclas: Tab cambia HEX/ASCII. Insert alterna INS/OVR. F10 abre el menú.");break;
  }
  paintLater();
 }

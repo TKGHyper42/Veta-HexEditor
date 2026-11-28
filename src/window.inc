@@ -22,6 +22,24 @@ void pressChar(wchar_t c){if(tab().comparison||busy||menu>=0||GetKeyState(VK_CON
 }
 void scrollToY(int y){float track=std::max(20.f,float(winH-124)),thumb=std::max(16.f,float(track*double(visible())/(visible()+double(maxTop()))));auto f=std::clamp((y-94-thumb*.5f)/std::max(1.f,track-thumb),0.f,1.f);tab().top=std::min(maxTop(),U(double(maxTop())*f));paintLater();}
 LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){try{
+ if(m==WM_DROPFILES){
+  HDROP drop=reinterpret_cast<HDROP>(wp);struct FinishDrop{HDROP h;~FinishDrop(){DragFinish(h);}} cleanup{drop};
+  UINT count=DragQueryFileW(drop,0xffffffff,nullptr,0);
+  ensure(count>0&&count<=256-instance::queued.size(),"Demasiados archivos arrastrados.");
+  std::vector<std::wstring> incoming;
+  for(UINT i=0;i<count;i++){
+   UINT n=DragQueryFileW(drop,i,nullptr,0);ensure(n&&n<=32767,"Ruta arrastrada no valida.");
+   std::wstring path(n+1,0);ensure(DragQueryFileW(drop,i,path.data(),n+1)==n,"Ruta incompleta.");path.resize(n);incoming.push_back(std::move(path));
+  }
+  instance::queued.insert(instance::queued.end(),incoming.begin(),incoming.end());SetTimer(w,719,100,nullptr);return 0;
+ }
+ if(m==WM_COPYDATA)return instance::receive(w,(COPYDATASTRUCT*)lp);
+ if(m==WM_TIMER&&wp==719){
+  if(busy||!IsWindowEnabled(w))return 0;
+  KillTimer(w,719);auto files=std::move(instance::queued);instance::queued.clear();
+  if(instance::elevated()){for(auto it=files.begin();it!=files.end();){if(confirm(L"¿Abrir con permisos de administrador?\r\n"+*it))++it;else it=files.erase(it);}}
+  for(const auto& path:files){try{Document d;d.open(path,false);newTab(std::move(d));}catch(const std::exception& e){status=wide(e.what());}}
+  paintLater();return 0;}
  if(m==WM_CREATE){win=w;screenDpi=GetDpiForWindow(w);if(!screenDpi)screenDpi=96;title(w);return 0;}
  if((m==WM_SETTINGCHANGE||m==WM_THEMECHANGED)&&themeMode==2){auto selected=systemTheme();dark=selected.dark;pal=selected.colors;title(w);if(floating)title(floating);paintLater();return 0;}
  if(m==WM_DPICHANGED){screenDpi=LOWORD(wp);if(rt)rt->SetDpi(float(screenDpi),float(screenDpi));auto r=(RECT*)lp;SetWindowPos(w,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE);RECT client;GetClientRect(w,&client);winW=dips(client.right);winH=dips(client.bottom);paintLater();return 0;}
@@ -54,6 +72,16 @@ LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){try{
  if(m==WM_DESTROY){PostQuitMessage(0);return 0;}
  }catch(const std::exception& e){status=wide(e.what());paintLater();return 0;}return DefWindowProcW(w,m,wp,lp);}
 int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR,int showMode){
+ int argc=0;auto argv=CommandLineToArgvW(GetCommandLineW(),&argc);bool transfer=argc>1&&std::wstring_view(argv[1])==L"--veta-elevate"&&instance::elevated();
+ std::vector<std::wstring> files;std::vector<bool> readOnly;bool ro=false;
+ for(int i=transfer?2:1;argv&&i<argc;i++){if(transfer&&std::wstring_view(argv[i])==L"--readonly"){ro=true;continue;}
+  std::error_code ec;auto full=std::filesystem::absolute(argv[i],ec);files.push_back(ec?argv[i]:full.wstring());readOnly.push_back(ro);ro=false;}
+ if(argv)LocalFree(argv);
+ veta::Handle mutex(CreateMutexExW(nullptr,instance::mutexName,0,SYNCHRONIZE|MUTEX_MODIFY_STATE));
+ DWORD held=mutex.value?WaitForSingleObject(mutex.value,transfer?15000:0):WAIT_FAILED;
+ if(held!=WAIT_OBJECT_0&&held!=WAIT_ABANDONED){
+  if(instance::forward(files))return 0;
+  MessageBoxW(nullptr,L"La ventana existente no pudo recibir la solicitud.",L"Veta",MB_ICONWARNING);return 5;}
  Settings settings;if(loadConfig(configPath(),settings)){cols=settings.columns;group=settings.grouping;inspector=settings.side;leftDock=settings.left;big=settings.big;backup=settings.backup;pal=settings.colors;themeMode=settings.mode;dark=themeMode!=1;}
  SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
  if(FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,&df))||FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED,__uuidof(IDWriteFactory),(IUnknown**)&dw)))return 2;
@@ -61,5 +89,7 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR,int showMode){
  if(!font(L"Consolas",15,&mono)||!font(L"Segoe UI",14,&sans))return 3;
  WNDCLASSW wc{};wc.style=CS_DBLCLKS;wc.hbrBackground=(HBRUSH)GetStockObject(BLACK_BRUSH);wc.hInstance=h;wc.lpfnWndProc=proc;wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(h,MAKEINTRESOURCEW(1));wc.lpszClassName=L"Veta.HexEditor";RegisterClassW(&wc);
  HWND wnd=CreateWindowW(wc.lpszClassName,L"Veta · Editor hexadecimal",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1250,755,nullptr,nullptr,h,nullptr);if(!wnd)return 4;
- int argc=0;auto argv=CommandLineToArgvW(GetCommandLineW(),&argc);for(int i=1;argv&&i<argc;i++){try{Document doc;doc.open(argv[i],false);if(i==1)tab().doc=std::move(doc);else newTab(std::move(doc));}catch(const std::exception& e){status=wide(e.what());}}if(argv)LocalFree(argv);
+ DragAcceptFiles(wnd,TRUE);SetPropW(wnd,instance::marker,(HANDLE)1);
+ if(instance::elevated()){SetWindowTextW(wnd,L"Veta · Administrador");ChangeWindowMessageFilterEx(wnd,WM_COPYDATA,MSGFLT_ALLOW,nullptr);ChangeWindowMessageFilterEx(wnd,WM_DROPFILES,MSGFLT_ALLOW,nullptr);ChangeWindowMessageFilterEx(wnd,0x0049,MSGFLT_ALLOW,nullptr);}
+ for(size_t i=0;i<files.size();i++){try{Document doc;doc.open(files[i],readOnly[i]);if(i==0)tab().doc=std::move(doc);else newTab(std::move(doc));}catch(const std::exception& e){status=wide(e.what());}}
  if(themeMode==2)SendMessageW(wnd,WM_SETTINGCHANGE,0,0);ShowWindow(wnd,showMode);UpdateWindow(wnd);MSG msg;while(GetMessageW(&msg,nullptr,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}if(brush)brush->Release();if(rt)rt->Release();mono->Release();sans->Release();dw->Release();df->Release();CoUninitialize();return 0;}

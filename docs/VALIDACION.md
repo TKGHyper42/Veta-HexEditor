@@ -22,3 +22,7 @@ Compilación nativa x64 en Windows 11 con MinGW-w64 UCRT64, usando el árbol des
 Los resultados de rendimiento corresponden a una ejecución en el equipo de prueba. El ensayo gráfico de archivos usa un ejecutable de prueba con el mismo código de ventana y nombres sintéticos habilitados. Las capturas de los 38 estados oscuros se obtuvieron con el ejecutable de producción. La resolución y el escalado de todos los dispositivos físicos posibles quedan fuera de esta medición.
 
 [Colección de vistas oscuras](vistas-oscuras.png) · [Tema personalizado en el editor](tema-aplicado.png)
+
+## Actualización 0.3.1
+
+Se aprobaron las 89 comprobaciones del núcleo. Dos lanzamientos concurrentes entregaron sus rutas a la primera ventana. El arranque sin argumentos conservó el número de pestañas. Una prueba Win32 envió un HDROP Unicode de dos archivos por la misma entrada que usa el Explorador y verificó dos pestañas adicionales en la misma ventana. Una prueba interactiva con UAC verificó el token elevado y la reapertura de tres archivos sintéticos.
